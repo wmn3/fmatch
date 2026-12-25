@@ -1,1 +1,0 @@
-/usr/bin/cc CMakeFiles/fmatch.dir/src/main.c.o -o fmatch  libsqlite3.a 
