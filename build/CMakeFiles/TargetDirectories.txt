@@ -1,0 +1,4 @@
+/home/lohman/code/projects/fmatch/build/CMakeFiles/sqlite3.dir
+/home/lohman/code/projects/fmatch/build/CMakeFiles/fmatch.dir
+/home/lohman/code/projects/fmatch/build/CMakeFiles/edit_cache.dir
+/home/lohman/code/projects/fmatch/build/CMakeFiles/rebuild_cache.dir
