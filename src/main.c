@@ -4,14 +4,9 @@
 #include <stdlib.h>
 #include <assert.h>
 #include "sqlite3.h"
-
-
-const char *kHelp = "fumble matcher";
-const char *kVersion = "-0.67";
-const char *kTempPath = "/home/lohman/.local/share/fmatch/queries.db";
-
 #include "db.h"
 #include "match.h"
+#include "data.h"
 
 
 int main(int argc, const char **argv) {
@@ -25,7 +20,7 @@ int main(int argc, const char **argv) {
             fprintf(stderr, "Fumble: not enough arguments");
             return 0;
         }
-        struct MatchResult match_result = match(argc, argv);
+        MatchResult match_result = match(argc, argv);
         if (match_result.is_found) {
             printf("%s", match_result.path);
             fflush(stdout);
