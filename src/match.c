@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -45,8 +46,6 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
 
     size_t rows = DB_count_queries(db);
     QueryScore *scores = malloc(rows * sizeof(QueryScore));
-    int best_match_id = -1;
-    int best_score = 0;
     size_t scores_index = 0;
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         int id = sqlite3_column_int(stmt, 0);
@@ -55,27 +54,42 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
         int64_t timestamp = sqlite3_column_int(stmt, 3);
         int score = calculate_score(path, times_visited, timestamp, argc, argv);
         //printf("id: %d, path: \"%s\", times_visited: \"%d\"\n", id, path, times_visited);
-        if (score > best_score) {
-            best_match_id = id;
-            best_score = score;
-            QueryScore query_score;
-            query_score.score = score;
-            query_score.id = id;
-            scores[scores_index] = query_score;
-        }
+
+        QueryScore query_score;
+        query_score.score = score;
+        query_score.id = id;
+        scores[scores_index] = query_score;
         scores_index++;
     }
     sqlite3_finalize(stmt);
 
-    if (best_score == 0) {
-        MatchResult match_result;
-        match_result.is_found = false;
-        return match_result;
-    }
 
     MatchResult match_result;
-    match_result.path = DB_get(db, best_match_id).path;
-    match_result.is_found = true;
+    while (1) {
+        int best_score = 0;
+        size_t best_match_id = 0;
+        size_t best_match_index = 0;
+        for (size_t i = 0; i < rows; i++) {
+            if (scores[i].score > best_score) {
+                best_match_id = scores[i].id;
+                best_match_index = i;
+                best_score = scores[i].score;
+            }
+        }
+        if (best_score == 0) {
+            match_result.is_found = false;
+            break;
+        }
+        if (dir_exists(DB_get(db, best_match_id).path)) {
+            match_result.path = DB_get(db, best_match_id).path;
+            match_result.is_found = true;
+            break;
+        } else {
+            scores[best_match_index].score = -1;
+        }
+    }
+
+    free(scores);
     return match_result;
 }
 

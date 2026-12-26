@@ -13,7 +13,7 @@ typedef struct {
 
 typedef struct {
     int score;
-    int id;
+    size_t id;
 } QueryScore;
 
 
