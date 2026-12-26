@@ -8,6 +8,10 @@
 #include "match.h"
 #include "data.h"
 
+const char *kInitBash =
+"f() {\n"
+"   cd \"$(fmatch match $@)\"\n"
+"}";
 
 int main(int argc, const char **argv) {
     if (argc == 1) {
@@ -15,9 +19,18 @@ int main(int argc, const char **argv) {
         return 0;
     }
 
-    if (strcmp(argv[1], "match") == 0) {
+    if (strcmp(argv[1], "init") == 0) {
         if (argc < 3) {
-            fprintf(stderr, "Fumble: not enough arguments");
+            printf("shell name not provided");
+            return 1;
+        }
+        
+        if (strcmp(argv[2], "bash") == 0 || strcmp(argv[2], "zsh") == 0) {
+            printf("%s", kInitBash);
+        }
+    } else if (strcmp(argv[1], "match") == 0) {
+        if (argc < 3) {
+            fprintf(stderr, "No match");
             return 0;
         }
         MatchResult match_result = match(argc, argv);
@@ -26,7 +39,7 @@ int main(int argc, const char **argv) {
             fflush(stdout);
             free(match_result.path);
         } else {
-            printf("no match");
+            printf("No match");
         }
     } else if (strcmp(argv[1], "queries") == 0) {
         DB db;
@@ -42,6 +55,8 @@ int main(int argc, const char **argv) {
         printf("%s", kHelp);
     } else if (strcmp(argv[1], "version") == 0 || strcmp(argv[1], "--version") == 0) {
         printf("fmatch version %s", kVersion);
+    } else {
+        printf("No such command");
     }
     return 0;
 }

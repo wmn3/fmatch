@@ -25,4 +25,5 @@ void DB_close(DB *db);
 void DB_read_all_queries(DB *db);
 int DB_id_from_path(DB *db, const char *path);
 Query DB_get(DB *db, int id);
+void DB_delete(DB *db, int id);
 #endif

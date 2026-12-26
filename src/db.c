@@ -123,3 +123,20 @@ Query DB_get(DB *db, int id) {
     }
     return query;
 }
+void DB_delete(DB *db, int id) {
+    const char *sql = "DELETE FROM queries WHERE id = ?;";
+    sqlite3_stmt *stmt;
+
+    if (sqlite3_prepare_v2(db->db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        printf("%s", sqlite3_errmsg(db->db));
+        fflush(stdout);
+        abort();
+    }
+    sqlite3_bind_int(stmt, 1, id);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        printf("%s", sqlite3_errmsg(db->db));
+        fflush(stdout);
+        abort();
+    }
+    sqlite3_finalize(stmt);
+}

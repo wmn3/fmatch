@@ -11,7 +11,7 @@
 bool match_query(int argc, const char **argv, const char *string) {
     assert(argc > 1);
     int offset = strlen(string) - 1;
-    for (size_t i = argc - 1; i > 0; i--) {
+    for (size_t i = argc - 1; i > 1; i--) {
         offset = rstrstr(string, offset, argv[i]);
         if (offset == -1) {
             return false;
@@ -86,6 +86,12 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
             break;
         } else {
             scores[best_match_index].score = -1;
+        }
+    }
+
+    for (size_t i = 0; i < rows; i++) {
+        if (scores[i].score == -1) {
+            DB_delete(db, scores[i].id);
         }
     }
 
