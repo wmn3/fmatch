@@ -3,14 +3,24 @@
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include "db.h"
 
-bool dir_exists(const char *path) {
+
+EntryType get_type(const char *path) {
     struct stat info;
     if (stat(path, &info) != 0) {
-        return false;
+        return EntryNotPresent;
     }
-    return S_ISDIR(info.st_mode);
+    if (S_ISDIR(info.st_mode)) {
+        return EntryDir;
+    } else if (S_ISREG(info.st_mode)) {
+        return EntryFile;
+    } else if (S_ISLNK(info.st_mode)) {
+        return EntrySymlink;
+    }
+    return EntryNotPresent;
 }
+
 int rstrstr(const char *from, int offset, const char *substring) {
     int i = offset;
     while (i >= 0) {

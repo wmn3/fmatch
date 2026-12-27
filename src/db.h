@@ -10,11 +10,20 @@
 typedef struct {
     sqlite3 *db;
 } DB;
+
+typedef enum {
+    EntryFile,
+    EntryDir,
+    EntrySymlink,
+    EntryNotPresent
+} EntryType;
+
 typedef struct {
     int id;
     char *path;
     int times_visited;
     time_t last_visited;
+    EntryType type;
 } Query;
 
 void DB_open(DB *db, const char *path);

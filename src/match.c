@@ -8,7 +8,7 @@
 #include "match.h"
 #include "data.h"
 
-bool match_query(int argc, const char **argv, const char *string) {
+bool does_match(int argc, const char **argv, const char *string) {
     assert(argc > 1);
     int offset = strlen(string) - 1;
     for (size_t i = argc - 1; i > 1; i--) {
@@ -27,15 +27,14 @@ bool match_query(int argc, const char **argv, const char *string) {
 }
 int calculate_score(const char *path, int times_visited, int64_t timestamp, int argc, const char **argv) {
     time_t time = timestamp;
-    if (!match_query(argc, argv, path)) {
+    if (!does_match(argc, argv, path)) {
         return 0;
     }
     return times_visited;
 }
 
 
-
-MatchResult find_best_match(DB *db, int argc, const char **argv) {
+MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
     const char *select_sql = "SELECT id, path, times_visited, timestamp FROM queries;";
 
     sqlite3_stmt *stmt;
@@ -52,9 +51,16 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
         const char *path = (const char *)sqlite3_column_text(stmt, 1);
         int times_visited = sqlite3_column_int(stmt, 2);
         int64_t timestamp = sqlite3_column_int(stmt, 3);
-        int score = calculate_score(path, times_visited, timestamp, argc, argv);
-        //printf("id: %d, path: \"%s\", times_visited: \"%d\"\n", id, path, times_visited);
+        EntryType entry_type = sqlite3_column_int(stmt, 4);
 
+        if ((entry_type == EntryFile && !args.match_files)
+                && (entry_type == EntryDir && !args.match_dirs)
+                && (entry_type == EntrySymlink && !args.match_symlinks)) {
+            break;
+        }
+
+
+        int score = calculate_score(path, times_visited, timestamp, argc, argv);
         QueryScore query_score;
         query_score.score = score;
         query_score.id = id;
@@ -80,13 +86,15 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
             match_result.is_found = false;
             break;
         }
-        if (dir_exists(DB_get(db, best_match_id).path)) {
+        Query query = DB_get(db, best_match_id);
+        if (get_type(query.path) == query.type) {
             match_result.path = DB_get(db, best_match_id).path;
             match_result.is_found = true;
             break;
         } else {
             scores[best_match_index].score = -1;
         }
+        free(query.path);
     }
 
     for (size_t i = 0; i < rows; i++) {
@@ -99,16 +107,26 @@ MatchResult find_best_match(DB *db, int argc, const char **argv) {
     return match_result;
 }
 
+
 MatchResult match(int argc, const char **argv) {
+    Args args;
+    args.match_files = false;
+    args.match_dirs = true;
+    args.match_symlinks = false;
+
     if (argc > 2) {
-        if (strcmp(argv[2], ".") == 0 || strcmp(argv[2], "..") == 0 || strcmp(argv[2], "~") == 0) {
+        if (args.match_dirs && strcmp(argv[2], ".") == 0 || strcmp(argv[2], "..") == 0 || strcmp(argv[2], "~") == 0) {
             char *str = malloc(strlen(argv[2]) + 1);
             strcpy(str, argv[2]);
             MatchResult match_result;
             match_result.path = str;
             match_result.is_found = true;
             return match_result;
-        } else  if (dir_exists(argv[2])) {
+        } 
+        EntryType type = get_type(argv[2]);
+        if ((type == EntryFile && args.match_files) ||
+                (type == EntryDir && args.match_dirs) ||
+                (type == EntrySymlink && args.match_symlinks)) {
             DB db;
             DB_open(&db, kTempPath);
             char *full_path = realpath(argv[2], NULL);
@@ -117,9 +135,10 @@ MatchResult match(int argc, const char **argv) {
                 Query query;
                 query.path = full_path;
                 query.times_visited = 1;
+                query.type = (int)type;
                 time_t now;
                 ctime(&now);
-                query.last_visited = 1;
+                query.last_visited = (int64_t)now;
                 id = DB_create_query(&db, query);
             }
             DB_close(&db);
@@ -130,7 +149,7 @@ MatchResult match(int argc, const char **argv) {
         }
         DB db;
         DB_open(&db, kTempPath);
-        return find_best_match(&db, argc, argv);
+        return find_best_match(&db, argc, argv, args);
     }
     MatchResult match_result;
     match_result.is_found = false;

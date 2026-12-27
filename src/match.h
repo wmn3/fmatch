@@ -17,8 +17,14 @@ typedef struct {
 } QueryScore;
 
 
-bool match_query(int argc, const char **argv, const char *string);
+typedef struct {
+    bool match_files;
+    bool match_dirs;
+    bool match_symlinks;
+} Args;
+
+bool does_match(int argc, const char **argv, const char *string);
 int calculate_score(const char *path, int times_visited, int64_t timestamp, int argc, const char **argv);
-MatchResult find_best_match(DB *db, int argc, const char **argv);
+MatchResult find_best_match(DB *db, int argc, const char **argv, Args args);
 MatchResult match(int argc, const char **argv);
 #endif
