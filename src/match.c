@@ -110,9 +110,19 @@ MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
 
 MatchResult match(int argc, const char **argv) {
     Args args;
-    args.match_files = false;
+    args.match_files = true;
     args.match_dirs = true;
     args.match_symlinks = false;
+
+    for (size_t i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "-f") == 0 || strcmp(argv[i], "--file") == 0) {
+            args.match_files = true;
+        } else if (strcmp(argv[i], "-d") == 0 || strcmp(argv[i], "--directory") == 0) {
+            args.match_dirs = true;
+        } else if (strcmp(argv[i], "-s") == 0 || strcmp(argv[i], "--symlink") == 0) {
+            args.match_symlinks = true;
+        }
+    }
 
     if (argc > 2) {
         if (args.match_dirs && strcmp(argv[2], ".") == 0 || strcmp(argv[2], "..") == 0 || strcmp(argv[2], "~") == 0) {

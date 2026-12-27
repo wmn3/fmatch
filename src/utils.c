@@ -1,5 +1,6 @@
 #ifndef UTILS_H
 #define UTILS_H
+#include <string.h>
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -38,6 +39,16 @@ int rstrstr(const char *from, int offset, const char *substring) {
         i--;
     }
     return -1;
+}
+
+
+bool contains(int argc, const char **argv, int offset, const char *string) {
+    for (size_t i = offset; i < argc; i++) {
+        if (strcmp(argv[i], string) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 #endif
