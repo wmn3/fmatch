@@ -8,10 +8,15 @@
 #include "sqlite3.h"
 
 #include "db.h"
-#include "data.h"
 
-void DB_open(DB *db, const char *path) {
-    assert(sqlite3_open(path, &db->db) == SQLITE_OK);
+void DB_open(DB *db) {
+    char *db_path = expand_home("~/.local/share/fmatch/fmatch.db");
+    if (sqlite3_open(db_path, &db->db) != SQLITE_OK) {
+        printf("%s", sqlite3_errmsg(db->db));
+        fflush(stdout);
+        abort();
+    }
+    free(db_path);
 
     const char *create_sql = 
         "CREATE TABLE IF NOT EXISTS queries ("
@@ -170,7 +175,7 @@ void DB_delete(DB *db, int id) {
 
 void visit(const char *path, EntryType entry_type) {
     DB db;
-    DB_open(&db, kTempPath);
+    DB_open(&db);
     int64_t id = DB_id_from_path(&db, path);
     if (id == -1) {
         Query query;

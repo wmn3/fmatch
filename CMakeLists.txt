@@ -11,7 +11,6 @@ project(fmatch LANGUAGES C)
 add_executable(fmatch
     src/main.c
     src/match.c
-    src/data.c
     src/db.c
     src/utils.c
 )

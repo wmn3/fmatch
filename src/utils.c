@@ -1,13 +1,11 @@
-#ifndef UTILS_H
-#define UTILS_H
-#include <stdio.h>
-#include <string.h>
 #include <sys/stat.h>
-#include <stdlib.h>
+#include <stdio.h>
 #include <stdbool.h>
-#include "db.h"
 #include <pwd.h>
 #include <unistd.h>
+#include <string.h>
+#include <stdlib.h>
+#include "utils.h"
 
 
 char *expand_home(const char *path) {
@@ -62,14 +60,6 @@ int rstrstr(const char *from, int offset, const char *substring) {
 }
 
 
-bool contains(int argc, const char **argv, int offset, const char *string) {
-    for (size_t i = offset; i < argc; i++) {
-        if (strcmp(argv[i], string) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
 char *concat_strings(const char *first, const char *second) {
     char *result = malloc(strlen(first) + strlen(second) + 1);
     strcat(result, first);
@@ -96,5 +86,3 @@ char *read_file(const char *path) {
     fclose(fptr);
     return content;
 }
-
-#endif

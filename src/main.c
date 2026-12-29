@@ -6,10 +6,11 @@
 #include "sqlite3.h"
 #include "db.h"
 #include "match.h"
-#include "data.h"
 #include "utils.h"
 
 
+const char *kHelp = "fumble master";
+const char *kVersion = "0.42";
 
 void init(int argc, const char **argv) {
     if (argc < 3) {
@@ -30,13 +31,13 @@ void init(int argc, const char **argv) {
 }
 void queries() {
     DB db;
-    DB_open(&db, kTempPath);
+    DB_open(&db);
     DB_read_all_queries(&db);
     DB_close(&db);
 }
 void purge() {
     DB db;
-    DB_open(&db, kTempPath);
+    DB_open(&db);
     DB_reset(&db);
     DB_close(&db);
 }

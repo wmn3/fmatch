@@ -9,7 +9,6 @@
 #include "db.h"
 #include "utils.h"
 #include "match.h"
-#include "data.h"
 
 
 typedef struct {
@@ -57,7 +56,7 @@ int calculate_score(const char *path, int times_visited, int64_t timestamp, int 
 
 void find_best_match(Args args) {
     DB db;
-    DB_open(&db, kTempPath);
+    DB_open(&db);
     const char *select_sql = "SELECT id, path, times_visited, timestamp FROM queries;";
 
     sqlite3_stmt *stmt;

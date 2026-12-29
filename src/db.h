@@ -1,9 +1,12 @@
 #include <stdio.h>
-#include "sqlite3.h"
 #include <time.h>
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "sqlite3.h"
+
+#include "utils.h"
 
 #ifndef DB_H
 #define DB_H
@@ -11,12 +14,6 @@ typedef struct {
     sqlite3 *db;
 } DB;
 
-typedef enum {
-    EntryFile,
-    EntryDir,
-    EntrySymlink,
-    EntryNotPresent
-} EntryType;
 
 typedef struct {
     int id;
@@ -26,7 +23,7 @@ typedef struct {
     EntryType type;
 } Query;
 
-void DB_open(DB *db, const char *path);
+void DB_open(DB *db);
 int64_t DB_create_query(DB *db, Query query);
 size_t DB_count_queries(DB *db);
 void DB_reset(DB *db);
