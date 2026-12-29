@@ -10,7 +10,7 @@
 
 
 const char *kHelp = "fumble master";
-const char *kVersion = "0.42";
+const char *kVersion = "-0.4.2";
 
 void init(int argc, const char **argv) {
     if (argc < 3) {
@@ -29,20 +29,11 @@ void init(int argc, const char **argv) {
     free(config);
     free(config_path);
 }
-void queries() {
-    DB db;
-    DB_open(&db);
-    DB_read_all_queries(&db);
-    DB_close(&db);
-}
-void purge() {
-    DB db;
-    DB_open(&db);
-    DB_reset(&db);
-    DB_close(&db);
-}
-
 int main(int argc, const char **argv) {
+    for (size_t i = 0; i < 5; i++) {
+        //printf("%s\n", expand_home("~/.local/share/fmatch/fmatch.db"));
+    }
+    //return 0;
     if (argc == 1) {
         printf("No command provided");
         return 0;

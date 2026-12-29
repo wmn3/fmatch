@@ -11,6 +11,7 @@
 
 void DB_open(DB *db) {
     char *db_path = expand_home("~/.local/share/fmatch/fmatch.db");
+    //printf("\n%s\n", db_path);
     if (sqlite3_open(db_path, &db->db) != SQLITE_OK) {
         printf("%s", sqlite3_errmsg(db->db));
         fflush(stdout);
@@ -66,47 +67,9 @@ size_t DB_count_queries(DB *db) {
     sqlite3_finalize(stmt);
     return rows;
 }
-void DB_reset(DB *db) {
-    const char *delete_sql = "DELETE FROM queries";
-    char *err_msg = NULL;
-    if (sqlite3_exec(db->db, delete_sql, NULL, NULL, &err_msg) != SQLITE_OK) {
-        printf("%s", sqlite3_errmsg(db->db));
-    }
-}
 void DB_close(DB *db) {
     sqlite3_close(db->db);
     db->db = NULL;
-}
-void DB_read_all_queries(DB *db) {
-    const char *select_sql = "SELECT path, times_visited, timestamp, entry_type FROM queries;";
-
-    sqlite3_stmt *stmt;
-    if (sqlite3_prepare_v2(db->db, select_sql, -1, &stmt, NULL) != SQLITE_OK) {
-        printf("%s", sqlite3_errmsg(db->db));
-        return;
-    }
-
-    while (sqlite3_step(stmt) == SQLITE_ROW) {
-        const char *path = (const char *)sqlite3_column_text(stmt, 0);
-        int times_visited = sqlite3_column_int(stmt, 1);
-        time_t last_visited = sqlite3_column_int64(stmt, 2);
-        EntryType type = (int)sqlite3_column_int(stmt, 3);
-
-        struct tm *local_time = localtime(&last_visited);
-        char buffer[64];
-        strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", local_time);
-        printf("path: \"%s\", times_visited: \"%d\", last_visited: %s, timestamp: %lld, type: ", path, times_visited, buffer, (long long)last_visited);
-        if (type == EntryFile) {
-            printf("file\n");
-        } else if (type == EntryDir) {
-            printf("dir\n");
-        } else if (type == EntrySymlink) {
-            printf("symlink\n");
-        } else if (type == EntryNotPresent) {
-            printf("not present\n");
-        }
-    }
-    sqlite3_finalize(stmt);
 }
 int DB_id_from_path(DB *db, const char *path) {
     const char *select_sql = "SELECT id FROM queries WHERE path = ?";
@@ -211,5 +174,49 @@ void visit(const char *path, EntryType entry_type) {
         sqlite3_finalize(stmt);
         //sqlite3_exec(db.db, "COMMIT;", NULL, NULL, NULL);
     }
+    DB_close(&db);
+}
+void purge() {
+    DB db;
+    DB_open(&db);
+    const char *delete_sql = "DELETE FROM queries";
+    char *err_msg = NULL;
+    if (sqlite3_exec(db.db, delete_sql, NULL, NULL, &err_msg) != SQLITE_OK) {
+        printf("%s", sqlite3_errmsg(db.db));
+    }
+    DB_close(&db);
+}
+void queries() {
+    DB db;
+    DB_open(&db);
+    const char *select_sql = "SELECT path, times_visited, timestamp, entry_type FROM queries;";
+
+    sqlite3_stmt *stmt;
+    if (sqlite3_prepare_v2(db.db, select_sql, -1, &stmt, NULL) != SQLITE_OK) {
+        printf("%s", sqlite3_errmsg(db.db));
+        return;
+    }
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char *path = (const char *)sqlite3_column_text(stmt, 0);
+        int times_visited = sqlite3_column_int(stmt, 1);
+        time_t last_visited = sqlite3_column_int64(stmt, 2);
+        EntryType type = (int)sqlite3_column_int(stmt, 3);
+
+        struct tm *local_time = localtime(&last_visited);
+        char buffer[64];
+        strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", local_time);
+        printf("path: \"%s\", times_visited: \"%d\", last_visited: %s, timestamp: %lld, type: ", path, times_visited, buffer, (long long)last_visited);
+        if (type == EntryFile) {
+            printf("file\n");
+        } else if (type == EntryDir) {
+            printf("dir\n");
+        } else if (type == EntrySymlink) {
+            printf("symlink\n");
+        } else if (type == EntryNotPresent) {
+            printf("not present\n");
+        }
+    }
+    sqlite3_finalize(stmt);
     DB_close(&db);
 }

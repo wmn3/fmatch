@@ -20,7 +20,7 @@ char *expand_home(const char *path) {
         }
     }
     char *expanded_path = malloc(strlen(path + 1) + strlen(home_dir) + 1);
-    strcat(expanded_path, home_dir);
+    strcpy(expanded_path, home_dir);
     strcat(expanded_path, path + 1);
     return expanded_path;
 }
@@ -62,7 +62,8 @@ int rstrstr(const char *from, int offset, const char *substring) {
 
 char *concat_strings(const char *first, const char *second) {
     char *result = malloc(strlen(first) + strlen(second) + 1);
-    strcat(result, first);
+    result[0] = 0;
+    strcpy(result, first);
     strcat(result, second);
     return result;
 }

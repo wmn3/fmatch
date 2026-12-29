@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <time.h>
 
 #include "db.h"
 #include "utils.h"
@@ -52,7 +53,6 @@ int calculate_score(const char *path, int times_visited, int64_t timestamp, int 
     }
     return times_visited;
 }
-
 
 void find_best_match(Args args) {
     DB db;
@@ -126,6 +126,7 @@ void find_best_match(Args args) {
         }
     }
 
+    DB_close(&db);
     free(scores);
 
     if (path && !args.no_save) {
@@ -133,7 +134,6 @@ void find_best_match(Args args) {
         visit(full_path, entry_type);
         free(full_path);
     }
-    DB_close(&db);
     if (path) {
         printf("%s", path);
         fflush(stdout);
@@ -187,7 +187,7 @@ void match_current(Args args) {
 
 void match(int argc, const char **argv) {
     if (argc < 3) {
-        printf("%s", "~");
+        printf("%s", "fmatch: no match");
         return;
     }
 

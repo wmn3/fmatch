@@ -9,8 +9,9 @@ lohman/autism           (no match)
 lohman/townman          (match)
 
 Commands:
-init - initialize in shell
-match - matches and prints path
+init (shell name) - initialize in shell
+default (shell name optional) - create default configuration
+match (query) - matches and prints path
 queries - lists all queries and their data
 purge - sacrifice everything
 back - go to previous directory (not implemented)
