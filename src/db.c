@@ -6,17 +6,20 @@
 #include <string.h>
 
 #include "sqlite3.h"
+#include "utils.h"
 
 #include "db.h"
 
 void DB_open(DB *db) {
     char *db_path = expand_home("~/.local/share/fmatch/fmatch.db");
-    //printf("\n%s\n", db_path);
+    char *db_dir = expand_home("~/.local/share/fmatch");
+    mkdirs(db_dir);
     if (sqlite3_open(db_path, &db->db) != SQLITE_OK) {
         printf("%s", sqlite3_errmsg(db->db));
         fflush(stdout);
         abort();
     }
+    free(db_dir);
     free(db_path);
 
     const char *create_sql = 

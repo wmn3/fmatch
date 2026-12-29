@@ -29,11 +29,9 @@ void init(int argc, const char **argv) {
     free(config);
     free(config_path);
 }
+
+
 int main(int argc, const char **argv) {
-    for (size_t i = 0; i < 5; i++) {
-        //printf("%s\n", expand_home("~/.local/share/fmatch/fmatch.db"));
-    }
-    //return 0;
     if (argc == 1) {
         printf("No command provided");
         return 0;

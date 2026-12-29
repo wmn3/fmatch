@@ -87,3 +87,39 @@ char *read_file(const char *path) {
     fclose(fptr);
     return content;
 }
+void mkdirs(const char *path) {
+    char *path_copy = strdup(path);
+    size_t i = 0;
+    size_t len = 0;
+    while (path_copy[i]) {
+        if (path_copy[i] != '/') {
+            len++;
+            i++;
+        } else if (i == 0) {
+            i++;
+            size_t count = 0;
+            while (path_copy[i]) {
+                if (path_copy[i] == '/') {
+                    if (count == 1) {
+                        i++;
+                        break;
+                    }
+                    count++;
+                }
+                i++;
+            }
+        } else {
+            path_copy[i] = 0;
+            EntryType type = get_type(path_copy);
+            if (type == EntryNotPresent) {
+                mkdir(path_copy, 0755);
+            } else if (type != EntryDir) {
+                printf("fmatch::MkdirsError");
+                return;
+            }
+            path_copy[i] = '/';
+            i++;
+        }
+    }
+    mkdir(path_copy, 0755);
+}
