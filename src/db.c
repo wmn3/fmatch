@@ -1,10 +1,14 @@
 #include <stdio.h>
-#include "sqlite3.h"
+#include <dirent.h>
 #include <time.h>
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "sqlite3.h"
+
 #include "db.h"
+#include "data.h"
 
 void DB_open(DB *db, const char *path) {
     assert(sqlite3_open(path, &db->db) == SQLITE_OK);
@@ -80,7 +84,7 @@ void DB_read_all_queries(DB *db) {
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         const char *path = (const char *)sqlite3_column_text(stmt, 0);
         int times_visited = sqlite3_column_int(stmt, 1);
-        time_t last_visited = sqlite3_column_int(stmt, 2);
+        time_t last_visited = sqlite3_column_int64(stmt, 2);
         EntryType type = (int)sqlite3_column_int(stmt, 3);
 
         struct tm *local_time = localtime(&last_visited);
@@ -136,7 +140,7 @@ Query DB_get(DB *db, int id) {
         assert(path != NULL);
         query.path = strdup(path);
         query.times_visited = sqlite3_column_int(stmt, 1);
-        query.last_visited = (time_t)sqlite3_column_int(stmt, 2);
+        query.last_visited = (time_t)sqlite3_column_int64(stmt, 2);
         query.type = (int)sqlite3_column_int(stmt, 3);
         sqlite3_finalize(stmt);
     } else {
@@ -162,4 +166,45 @@ void DB_delete(DB *db, int id) {
         abort();
     }
     sqlite3_finalize(stmt);
+}
+
+void visit(const char *path, EntryType entry_type) {
+    DB db;
+    DB_open(&db, kTempPath);
+    int64_t id = DB_id_from_path(&db, path);
+    if (id == -1) {
+        Query query;
+        query.path = path;
+        query.times_visited = 1;
+        query.type = (int)entry_type;
+        time_t now;
+        ctime(&now);
+        query.last_visited = (int64_t)now;
+        id = DB_create_query(&db, query);
+    } else {
+        const char *sql_update = "UPDATE queries SET times_visited = times_visited + 1, timestamp = ? WHERE id = ?;";
+
+        //sqlite3_exec(db.db, "BEGIN TRANSACTION;", NULL, NULL, NULL);
+        sqlite3_stmt *stmt;
+        int rc = sqlite3_prepare_v2(db.db, sql_update, -1, &stmt, NULL);
+        if (rc != SQLITE_OK) {
+            printf("%s", sqlite3_errmsg(db.db));
+            fflush(stdout);
+            abort();
+        }
+        time_t now;
+        ctime(&now);
+        sqlite3_bind_int64(stmt, 1, (int64_t)now);
+        sqlite3_bind_int(stmt, 2, id);
+        
+        rc = sqlite3_step(stmt);
+        if (rc != SQLITE_OK && rc != SQLITE_DONE) {
+            printf("%s", sqlite3_errmsg(db.db));
+            fflush(stdout);
+            abort();
+        }
+        sqlite3_finalize(stmt);
+        //sqlite3_exec(db.db, "COMMIT;", NULL, NULL, NULL);
+    }
+    DB_close(&db);
 }

@@ -1,17 +1,38 @@
 #include <assert.h>
+#include <dirent.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
+
 #include "db.h"
 #include "utils.h"
 #include "match.h"
 #include "data.h"
 
+
+typedef struct {
+    int score;
+    size_t id;
+} QueryScore;
+
+typedef struct {
+    bool match_files;
+    bool match_dirs;
+    bool match_symlinks;
+
+    bool current_dir;
+    bool no_save;
+
+    const char **query;
+    size_t query_len;
+} Args;
+
+
 bool does_match(int argc, const char **argv, const char *string) {
-    assert(argc > 1);
     int offset = strlen(string) - 1;
-    for (size_t i = argc - 1; i > 1; i--) {
+    for (int i = argc - 1; i >= 0; i--) {
         offset = rstrstr(string, offset, argv[i]);
         if (offset == -1) {
             return false;
@@ -34,16 +55,18 @@ int calculate_score(const char *path, int times_visited, int64_t timestamp, int 
 }
 
 
-MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
+void find_best_match(Args args) {
+    DB db;
+    DB_open(&db, kTempPath);
     const char *select_sql = "SELECT id, path, times_visited, timestamp FROM queries;";
 
     sqlite3_stmt *stmt;
-    if (sqlite3_prepare_v2(db->db, select_sql, -1, &stmt, NULL) != SQLITE_OK) {
-        printf("%s", sqlite3_errmsg(db->db));
+    if (sqlite3_prepare_v2(db.db, select_sql, -1, &stmt, NULL) != SQLITE_OK) {
+        printf("%s", sqlite3_errmsg(db.db));
         fflush(stdout);
     }
 
-    size_t rows = DB_count_queries(db);
+    size_t rows = DB_count_queries(&db);
     QueryScore *scores = malloc(rows * sizeof(QueryScore));
     size_t scores_index = 0;
     while (sqlite3_step(stmt) == SQLITE_ROW) {
@@ -60,7 +83,7 @@ MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
         }
 
 
-        int score = calculate_score(path, times_visited, timestamp, argc, argv);
+        int score = calculate_score(path, times_visited, timestamp, args.query_len, args.query);
         QueryScore query_score;
         query_score.score = score;
         query_score.id = id;
@@ -70,7 +93,8 @@ MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
     sqlite3_finalize(stmt);
 
 
-    MatchResult match_result;
+    char *path = NULL;
+    EntryType entry_type;
     while (1) {
         int best_score = 0;
         size_t best_match_id = 0;
@@ -83,36 +107,100 @@ MatchResult find_best_match(DB *db, int argc, const char **argv, Args args) {
             }
         }
         if (best_score == 0) {
-            match_result.is_found = false;
             break;
         }
-        Query query = DB_get(db, best_match_id);
-        if (get_type(query.path) == query.type) {
-            match_result.path = DB_get(db, best_match_id).path;
-            match_result.is_found = true;
+
+        Query query = DB_get(&db, best_match_id);
+        EntryType type = get_type(query.path);
+        if (type == query.type) {
+            path = query.path;
+            entry_type = type;
             break;
-        } else {
-            scores[best_match_index].score = -1;
         }
+        scores[best_match_index].score = -1;
         free(query.path);
     }
 
     for (size_t i = 0; i < rows; i++) {
         if (scores[i].score == -1) {
-            DB_delete(db, scores[i].id);
+            DB_delete(&db, scores[i].id);
         }
     }
 
     free(scores);
-    return match_result;
+
+    if (path && !args.no_save) {
+        char *full_path = realpath(path, NULL);
+        visit(full_path, entry_type);
+        free(full_path);
+    }
+    DB_close(&db);
+    if (path) {
+        printf("%s", path);
+        fflush(stdout);
+        free(path);
+    } else {
+        printf("fmatch: no match");
+    }
+}
+
+void match_current(Args args) {
+    DIR *dptr = opendir(".");
+    if (dptr == NULL) {
+        printf("fmatch: no match");
+    }
+
+    struct dirent *entry;
+    const char *path = NULL;
+    EntryType type = EntryNotPresent;
+    while ((entry = readdir(dptr)) != NULL) {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+            continue;
+        }
+        if (!does_match(args.query_len, args.query, entry->d_name)) {
+            continue;
+        }
+        if (entry->d_type == DT_REG && args.match_files) {
+            path = entry->d_name;
+            type = EntryFile;
+        } else if (entry->d_type == DT_DIR && args.match_dirs) {
+            path = entry->d_name;
+            type = EntryDir;
+        } else if (entry->d_type == DT_LNK && args.match_symlinks) {
+            path = entry->d_name;
+            type = EntrySymlink;
+        }
+    }
+    if (path == NULL) {
+        printf("fmatch: no match");
+    } else {
+        if (!args.no_save) {
+            char *full_path = realpath(path, NULL);
+            visit(full_path, type);
+            free(full_path);
+        }
+        printf("%s", path);
+        fflush(stdout);
+    }
+    closedir(dptr);
 }
 
 
-MatchResult match(int argc, const char **argv) {
+void match(int argc, const char **argv) {
+    if (argc < 3) {
+        printf("%s", "~");
+        return;
+    }
+
     Args args;
-    args.match_files = true;
-    args.match_dirs = true;
+    args.match_files = false;
+    args.match_dirs = false;
     args.match_symlinks = false;
+
+    args.current_dir = false;
+    args.no_save = false;
+
+    args.query_len = 0;
 
     for (size_t i = 2; i < argc; i++) {
         if (strcmp(argv[i], "-f") == 0 || strcmp(argv[i], "--file") == 0) {
@@ -121,47 +209,38 @@ MatchResult match(int argc, const char **argv) {
             args.match_dirs = true;
         } else if (strcmp(argv[i], "-s") == 0 || strcmp(argv[i], "--symlink") == 0) {
             args.match_symlinks = true;
+        } else if (strcmp(argv[i], "-q") == 0 || strcmp(argv[i], "--query") == 0) {
+            args.query_len = argc - i - 1;
+            args.query = argv + i + 1;
+            break;
+        } else if (strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--current-dir") == 0) {
+            args.current_dir = true;
+        } else if (strcmp(argv[i], "-n") == 0 || strcmp(argv[i], "--no-save") == 0) {
+            args.no_save = true;
+        } else {
+            args.query_len = argc - i;
+            args.query = argv + i;
+            break;
         }
     }
-
-    if (argc > 2) {
-        if (args.match_dirs && strcmp(argv[2], ".") == 0 || strcmp(argv[2], "..") == 0 || strcmp(argv[2], "~") == 0) {
-            char *str = malloc(strlen(argv[2]) + 1);
-            strcpy(str, argv[2]);
-            MatchResult match_result;
-            match_result.path = str;
-            match_result.is_found = true;
-            return match_result;
-        } 
-        EntryType type = get_type(argv[2]);
+    if (args.query_len == 0) {
+        printf("fmatch: no match");
+    } else if (args.match_dirs && (strcmp(args.query[0], ".") == 0 || strcmp(args.query[0], "..") == 0 || strcmp(args.query[0], "~") == 0)) {
+        printf("%s", args.query[0]);
+    } else if (args.current_dir) {
+        match_current(args);
+    } else {
+        EntryType type = get_type(args.query[0]);
         if ((type == EntryFile && args.match_files) ||
                 (type == EntryDir && args.match_dirs) ||
                 (type == EntrySymlink && args.match_symlinks)) {
-            DB db;
-            DB_open(&db, kTempPath);
-            char *full_path = realpath(argv[2], NULL);
-            int64_t id = DB_id_from_path(&db, full_path);
-            if (id == -1) {
-                Query query;
-                query.path = full_path;
-                query.times_visited = 1;
-                query.type = (int)type;
-                time_t now;
-                ctime(&now);
-                query.last_visited = (int64_t)now;
-                id = DB_create_query(&db, query);
+            char *full_path = realpath(args.query[0], NULL);
+            if (!args.no_save) {
+                visit(full_path, type);
             }
-            DB_close(&db);
-            MatchResult match_result;
-            match_result.path = full_path;
-            match_result.is_found = true;
-            return match_result;
+            printf("%s", args.query[0]);
+        } else {
+            find_best_match(args);
         }
-        DB db;
-        DB_open(&db, kTempPath);
-        return find_best_match(&db, argc, argv, args);
     }
-    MatchResult match_result;
-    match_result.is_found = false;
-    return match_result;
 }

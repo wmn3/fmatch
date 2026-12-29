@@ -21,20 +21,9 @@ Flags:
 -m integer --depth interger - max search depth (if current dir), 1 by default
 -o --multiple  - match multiple and make user select
 -q --query - expects query after this (you are supposed to make an alias like f instead of typing everything of course)
--v --ask  - ask for confirmation
+-a --ask  - ask for confirmation
 -n --notify - notify the user about what got matched
 -f --file  - match file
 -d --directory - match directories
 -s --symlink  - match symlinks
-
-
-Usage example:
-fmatch cd queryman
-# cds
-fmatch -n ls queryman
-# lists what is in matching query
-fmatch -v mv ./first second
-# mvs
-fmatch -v rm match
-# rms
-fmatch -fa | nvim
+-i --itself - return itself if not found

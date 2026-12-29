@@ -7,50 +7,54 @@
 #include "db.h"
 #include "match.h"
 #include "data.h"
+#include "utils.h"
 
-const char *kInitBash =
-"f() {\n"
-"   cd \"$(fmatch match $@)\"\n"
-"}";
+
+
+void init(int argc, const char **argv) {
+    if (argc < 3) {
+        printf("fmatch::Error: shell name not provided");
+        return;
+    }
+    char *config_path = expand_home(concat_strings("~/.config/fmatch/", argv[2]));
+    EntryType entry_type = get_type(config_path);
+    if (entry_type != EntryFile) {
+        printf("echo 'fmatch::Error: configuration missing for shell'");
+        return;
+    }
+    char *config = read_file(config_path);
+    printf("%s", config);
+    fflush(stdout);
+    free(config);
+    free(config_path);
+}
+void queries() {
+    DB db;
+    DB_open(&db, kTempPath);
+    DB_read_all_queries(&db);
+    DB_close(&db);
+}
+void purge() {
+    DB db;
+    DB_open(&db, kTempPath);
+    DB_reset(&db);
+    DB_close(&db);
+}
 
 int main(int argc, const char **argv) {
     if (argc == 1) {
-        printf("No arguments provided");
+        printf("No command provided");
         return 0;
     }
 
     if (strcmp(argv[1], "init") == 0) {
-        if (argc < 3) {
-            printf("shell name not provided");
-            return 1;
-        }
-        
-        if (strcmp(argv[2], "bash") == 0 || strcmp(argv[2], "zsh") == 0) {
-            printf("%s", kInitBash);
-        }
+        init(argc, argv);
     } else if (strcmp(argv[1], "match") == 0) {
-        if (argc < 3) {
-            fprintf(stderr, "No match");
-            return 0;
-        }
-        MatchResult match_result = match(argc, argv);
-        if (match_result.is_found) {
-            printf("%s", match_result.path);
-            fflush(stdout);
-            free(match_result.path);
-        } else {
-            printf("No match");
-        }
+        match(argc, argv);
     } else if (strcmp(argv[1], "queries") == 0) {
-        DB db;
-        DB_open(&db, kTempPath);
-        DB_read_all_queries(&db);
-        DB_close(&db);
+        queries();
     } else if (strcmp(argv[1], "purge") == 0) {
-        DB db;
-        DB_open(&db, kTempPath);
-        DB_reset(&db);
-        DB_close(&db);
+        purge();
     } else if (strcmp(argv[1], "help") == 0 || strcmp(argv[1], "--help") == 0) {
         printf("%s", kHelp);
     } else if (strcmp(argv[1], "version") == 0 || strcmp(argv[1], "--version") == 0) {
