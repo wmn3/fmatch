@@ -14,5 +14,6 @@ char *expand_home(const char *path);
 char *concat_strings(const char *first, const char *second);
 char *read_file(const char *path);
 void mkdirs(const char *path);
+void overwrite_file(const char *path, const char *content);
 
 #endif

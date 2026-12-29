@@ -30,6 +30,52 @@ void init(int argc, const char **argv) {
     free(config_path);
 }
 
+const char *kBashZshConfig =
+"f() {\n"
+"    dir=\"$(fmatch match -d $@)\"\n"
+"    if [[ \"$dir\" == \"fmatch: no match\" ]]; then\n"
+"       echo \"$dir\"\n"
+"    else\n"
+"        cd $dir\n"
+"    fi\n"
+"    ls --almost-all --group-directories-first\n"
+"}\n"
+"fc() {\n"
+"    dir=\"$(fmatch match -d -c $@)\"\n"
+"    if [[ \"$dir\" == \"fmatch: no match\" ]]; then\n"
+"        echo \"$dir\"\n"
+"    else\n"
+"        cd $dir\n"
+"    fi\n"
+"}\n"
+"o() {\n"
+"    dir=\"$(fmatch match -f -c $@)\"\n"
+"    if [[ \"$dir\" == \"fmatch: no match\" ]]; then\n"
+"       echo \"$dir\"\n"
+"    else\n"
+"        nvim $dir\n"
+"    fi\n"
+"}\n"
+"fl() {\n"
+"    dir=\"$(fmatch match -d -c $@)\"\n"
+"    if [[ \"$dir\" == \"fmatch: no match\" ]]; then\n"
+"       echo \"$dir\"\n"
+"    else\n"
+"        ls --almost-all --group-directories-first $dir\n"
+"    fi\n"
+"}\n";
+
+void default_config() {
+    const char *config_dir = expand_home("~/.config/fmatch");
+    mkdirs(config_dir);
+    char *file_path = concat_strings(config_dir, "/bash");
+    overwrite_file(file_path, kBashZshConfig);
+    free(file_path);
+    file_path = concat_strings(config_dir, "/zsh");
+    overwrite_file(file_path, kBashZshConfig);
+    free(file_path);
+}
+
 
 int main(int argc, const char **argv) {
     if (argc == 1) {
@@ -39,6 +85,8 @@ int main(int argc, const char **argv) {
 
     if (strcmp(argv[1], "init") == 0) {
         init(argc, argv);
+    } else if (strcmp(argv[1], "default") == 0) {
+        default_config();
     } else if (strcmp(argv[1], "match") == 0) {
         match(argc, argv);
     } else if (strcmp(argv[1], "queries") == 0) {

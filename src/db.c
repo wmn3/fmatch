@@ -6,8 +6,8 @@
 #include <string.h>
 
 #include "sqlite3.h"
-#include "utils.h"
 
+#include "utils.h"
 #include "db.h"
 
 void DB_open(DB *db) {
@@ -30,11 +30,6 @@ void DB_open(DB *db) {
             "timestamp INT64,"
             "entry_type INT"
         ");";
-    /* Types: 
-     * 0 - file
-     * 1 - dir
-     * 2 - symlink
-     */
     char *err_msg = NULL;
     assert(sqlite3_exec(db->db, create_sql, NULL, NULL, &err_msg) == SQLITE_OK);
 }

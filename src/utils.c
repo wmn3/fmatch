@@ -1,10 +1,12 @@
 #include <sys/stat.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include <pwd.h>
 #include <unistd.h>
 #include <string.h>
 #include <stdlib.h>
+
 #include "utils.h"
 
 
@@ -122,4 +124,10 @@ void mkdirs(const char *path) {
         }
     }
     mkdir(path_copy, 0755);
+}
+void overwrite_file(const char *path, const char *content) {
+    FILE *fptr = fopen(path, "w");
+    assert(fptr != NULL);
+    assert(fputs(content, fptr) != EOF);
+    fclose(fptr);
 }
